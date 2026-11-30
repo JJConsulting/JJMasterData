@@ -240,18 +240,19 @@ public class ActionsService(IValidationDictionary validationDictionary,
         return true;
     }
 
-    public async Task<bool> EnableDisable(string elementName, string actionName, ActionSource actionContext, bool visibility)
+    public async Task<bool> EnableDisable(string elementName, string actionName, ActionSource actionContext, bool visibility, string? fieldName = null)
     {
         var dicParser = await DataDictionaryService.GetFormElementAsync(elementName);
-        BasicAction action = actionContext switch
+        var action = actionContext switch
         {
             ActionSource.GridTable => dicParser.Options.GridTableActions[actionName],
             ActionSource.GridToolbar => dicParser.Options.GridToolbarActions[actionName],
             ActionSource.FormToolbar => dicParser.Options.FormToolbarActions[actionName],
-            _ => null
+            ActionSource.Field => dicParser.Fields[fieldName].Actions[actionName],
+            _ => throw new ArgumentOutOfRangeException(nameof(actionContext), actionContext, null)
         };
 
-        action!.SetVisible(visibility);
+        action.SetVisible(visibility);
         await DataDictionaryService.InsertOrReplaceAsync(dicParser);
 
         return true;

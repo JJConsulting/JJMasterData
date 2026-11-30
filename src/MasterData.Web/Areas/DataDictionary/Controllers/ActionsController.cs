@@ -183,9 +183,9 @@ public class ActionsController(ActionsService actionsService,
 
     [HttpPost]
     public async Task<ActionResult> EnableDisable(string elementName, string actionName, ActionSource source,
-        bool visibility)
+        bool visibility, string? fieldName)
     {
-        await actionsService.EnableDisable(elementName, actionName, source, visibility);
+        await actionsService.EnableDisable(elementName, actionName, source, visibility, fieldName);
         return Json(new { success = true });
     }
 
