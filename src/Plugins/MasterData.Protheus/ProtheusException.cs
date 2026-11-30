@@ -16,6 +16,7 @@ public class ProtheusException : Exception
     {
     }
 
+    [Obsolete("This constructor supports obsolete formatter-based serialization.", DiagnosticId = "SYSLIB0051")]
     protected ProtheusException(SerializationInfo info, StreamingContext context) : base(info, context)
     {
     }

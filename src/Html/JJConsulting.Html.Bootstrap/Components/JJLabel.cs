@@ -17,7 +17,7 @@ public class JJLabel : HtmlComponent
         set => SetAttribute("for", value);
     }
 
-    public string Text { get; set; }
+    public string Text { get; set; } = string.Empty;
     public string? RequiredText { get; set; }
     public bool IsRequired { get; set; }
 
