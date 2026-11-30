@@ -161,10 +161,12 @@ writes columns in the element field order directly from the database reader. It 
 the number of data rows written. `DataAccess.WriteCsvAsync` additionally accepts an explicit
 ordered list of `CsvColumn` values, with optional header labels.
 
+Fields containing line breaks are quoted. Writes and the final flush are asynchronous and observe
+the cancellation token. The destination stays open.
+
 ```csharp
 await using var writer = new StreamWriter(output, new UTF8Encoding(false), leaveOpen: true);
 await repository.WriteCsvAsync(element, writer,
     new EntityParameters { CurrentPage = 1, RecordsPerPage = 10000 },
     new CsvWriteOptions { IncludeHeader = true }, cancellationToken);
-await writer.FlushAsync(cancellationToken);
 ```

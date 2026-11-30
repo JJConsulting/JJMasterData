@@ -27,32 +27,30 @@ public static class HtmlTemplateOptions
 
     static HtmlTemplateOptions()
     {
-        var options = new TemplateOptions();
-        options.Scope.SetValue("isNullOrWhiteSpace", IsNullOrWhiteSpace);
-        options.Scope.SetValue("isNullOrEmpty", IsNullOrEmpty);
-        options.Scope.SetValue("substring", Substring);
-        options.Scope.SetValue("capitalize", Capitalize);
-        options.Scope.SetValue("formatDate", FormatDate);
-        options.Scope.SetValue("trim", Trim);
-        options.Scope.SetValue("trimStart", TrimStart);
-        options.Scope.SetValue("trimEnd", TrimEnd);
-        options.Scope.SetValue("table", Table);
-        options.Scope.SetValue("dateAsText", DateAsText);
-        options.Scope.SetValue("urlPath", UrlPath);
-        options.Scope.SetValue("appUrl", AppUrl);
-        options.Scope.SetValue("localize", Localize);
-        options.Scope.SetValue("getFileUrl", GetFileUrl);
-        options.Scope.SetValue("isImage", IsImage);
-        
-        options.ModelNamesComparer = StringComparer.OrdinalIgnoreCase;
-
-        Value = options;
+        Value = new TemplateOptionsBuilder()
+            .WithModelNamesComparer(StringComparer.OrdinalIgnoreCase)
+            .WithGlobalValue("isNullOrWhiteSpace", IsNullOrWhiteSpace)
+            .WithGlobalValue("isNullOrEmpty", IsNullOrEmpty)
+            .WithGlobalValue("substring", Substring)
+            .WithGlobalValue("capitalize", Capitalize)
+            .WithGlobalValue("formatDate", FormatDate)
+            .WithGlobalValue("trim", Trim)
+            .WithGlobalValue("trimStart", TrimStart)
+            .WithGlobalValue("trimEnd", TrimEnd)
+            .WithGlobalValue("table", Table)
+            .WithGlobalValue("dateAsText", DateAsText)
+            .WithGlobalValue("urlPath", UrlPath)
+            .WithGlobalValue("appUrl", AppUrl)
+            .WithGlobalValue("localize", Localize)
+            .WithGlobalValue("getFileUrl", GetFileUrl)
+            .WithGlobalValue("isImage", IsImage)
+            .Build();
     }
     
-    private static readonly FunctionValue DateAsText = new((args, context) =>
+    private static readonly FunctionValue DateAsText = FunctionValue.Create((args, context) =>
     {
         var dateFormatter = GetRequiredService<RelativeDateFormatter>(context);
-        var dateArg = args.At(0).ToStringValue();
+        var dateArg = args.At(0).ToStringValue(context);
 
         if (DateTime.TryParse(dateArg, out var date))
         {
@@ -63,29 +61,29 @@ public static class HtmlTemplateOptions
         return StringValue.Empty;
     });
 
-    private static readonly FunctionValue Localize = new((args, context) =>
+    private static readonly FunctionValue Localize = FunctionValue.Create((args, context) =>
     {
         var stringLocalizer = GetRequiredService<IStringLocalizer<MasterDataResources>>(context);
-        var firstArg = args.At(0).ToStringValue();
-        var localizerArgs = args.Values.Skip(1).Select(v => v.ToStringValue()).ToArray();
+        var firstArg = args.At(0).ToStringValue(context);
+        var localizerArgs = args.Values.Skip(1).Select(v => v.ToStringValue(context)).ToArray();
         var localizedString = stringLocalizer[firstArg, localizerArgs];
 
         return StringValue.Create(localizedString);
     });
 
-    private static readonly FunctionValue UrlPath = new((_, context) =>
+    private static readonly FunctionValue UrlPath = FunctionValue.Create((_, context) =>
     {
         var httpContextAccessor = GetRequiredService<IHttpContextAccessor>(context);
         return StringValue.Create(httpContextAccessor.HttpContext?.Request.GetApplicationPath());
     });
 
-    private static readonly FunctionValue AppUrl = new((_, context) =>
+    private static readonly FunctionValue AppUrl = FunctionValue.Create((_, context) =>
     {
         var httpContextAccessor = GetRequiredService<IHttpContextAccessor>(context);
         return StringValue.Create(httpContextAccessor.HttpContext?.Request.GetApplicationUri());
     });
 
-    private static readonly FunctionValue GetFileUrl = new((args, context) =>
+    private static readonly FunctionValue GetFileUrl = FunctionValue.Create((args, context) =>
     {
         if (!TryGetAmbientValue<FormElement>(context, FormElementKey, out var formElement) ||
             !TryGetAmbientValue<FormElementField>(context, FormElementFieldKey, out var field) ||
@@ -95,7 +93,7 @@ public static class HtmlTemplateOptions
             return StringValue.Empty;
         }
 
-        var fileName = args.At(0).ToStringValue();
+        var fileName = args.At(0).ToStringValue(context);
         if (string.IsNullOrWhiteSpace(fileName))
             return StringValue.Empty;
 
@@ -110,89 +108,89 @@ public static class HtmlTemplateOptions
         return StringValue.Create(url);
     });
 
-    private static readonly FunctionValue FormatDate = new((args, _) =>
+    private static readonly FunctionValue FormatDate = FunctionValue.Create((args, context) =>
     {
-        var obj = args.At(0).ToStringValue();
-        var format = args.At(1).ToStringValue();
+        var obj = args.At(0).ToStringValue(context);
+        var format = args.At(1).ToStringValue(context);
 
         return StringValue.Create(DateTime.TryParse(obj, out var dt) ? dt.ToString(format) : obj);
     });
 
-    private static readonly FunctionValue Trim = new((args, _) =>
+    private static readonly FunctionValue Trim = FunctionValue.Create((args, context) =>
     {
-        var str = args.At(0).ToStringValue();
+        var str = args.At(0).ToStringValue(context);
 
         return StringValue.Create(str.Trim());
     });
 
-    private static readonly FunctionValue TrimStart = new((args, _) =>
+    private static readonly FunctionValue TrimStart = FunctionValue.Create((args, context) =>
     {
-        var str = args.At(0).ToStringValue();
+        var str = args.At(0).ToStringValue(context);
 
         return StringValue.Create(str.TrimStart());
     });
 
-    private static readonly FunctionValue TrimEnd = new((args, _) =>
+    private static readonly FunctionValue TrimEnd = FunctionValue.Create((args, context) =>
     {
-        var str = args.At(0).ToStringValue();
+        var str = args.At(0).ToStringValue(context);
 
         return StringValue.Create(str.TrimEnd());
     });
 
-    private static readonly FunctionValue IsNullOrEmpty = new((args, _) =>
+    private static readonly FunctionValue IsNullOrEmpty = FunctionValue.Create((args, context) =>
     {
-        var str = args.At(0).ToStringValue();
+        var str = args.At(0).ToStringValue(context);
         return BooleanValue.Create(string.IsNullOrEmpty(str));
     });
 
-    private static readonly FunctionValue IsNullOrWhiteSpace = new((args, _) =>
+    private static readonly FunctionValue IsNullOrWhiteSpace = FunctionValue.Create((args, context) =>
     {
-        var str = args.At(0).ToStringValue();
+        var str = args.At(0).ToStringValue(context);
         return BooleanValue.Create(string.IsNullOrWhiteSpace(str));
     });
 
-    private static readonly FunctionValue IsImage = new((args, _) =>
+    private static readonly FunctionValue IsImage = FunctionValue.Create((args, context) =>
     {
-        var fileName = args.At(0).ToStringValue();
+        var fileName = args.At(0).ToStringValue(context);
         return BooleanValue.Create(IsImageFile(fileName));
     });
 
-    private static readonly FunctionValue Capitalize = new((args, _) =>
+    private static readonly FunctionValue Capitalize = FunctionValue.Create((args, context) =>
     {
-        var str = args.At(0).ToStringValue();
+        var str = args.At(0).ToStringValue(context);
         return StringValue.Create(CultureInfo.CurrentCulture.TextInfo.ToTitleCase(str?.ToLower() ?? string.Empty));
     });
 
-    private static readonly FunctionValue Substring = new((args, _) =>
+    private static readonly FunctionValue Substring = FunctionValue.Create((args, context) =>
     {
         if (args.Count < 2)
         {
-            return new StringValue("Error: Not enough arguments");
+            return StringValue.Create("Error: Not enough arguments");
         }
 
-        var str = args.At(0).ToObjectValue().ToString()!;
-        if (!int.TryParse(args.At(1).ToStringValue(), out var startIndex))
+        var str = args.At(0).ToObjectValue(context).ToString()!;
+        if (!int.TryParse(args.At(1).ToStringValue(context), out var startIndex))
         {
-            return new StringValue("Error: Invalid start index");
+            return StringValue.Create("Error: Invalid start index");
         }
 
         int length = 0;
 
-        if (args.Count > 2 && !int.TryParse(args.At(2).ToStringValue(), out length))
+        if (args.Count > 2 && !int.TryParse(args.At(2).ToStringValue(context), out length))
         {
-            return new StringValue("Error: Invalid length");
+            return StringValue.Create("Error: Invalid length");
         }
 
         var substring = args.Count > 2
             ? str.Substring(startIndex, length)
-            : str[startIndex..];
+            : str.Substring(startIndex);
 
-        return new StringValue(substring);
+        return StringValue.Create(substring);
     });
 
-    private static readonly FunctionValue Table = new((args, _) =>
+    private static readonly FunctionValue Table = FunctionValue.Create((args, context) =>
     {
-        var arrayValue = args.At(0).ToObjectValue() as object[];
+        var arrayValue = args.At(0).ToObjectValue(context) as object[];
 
         if (arrayValue == null || arrayValue.Length == 0)
             return StringValue.Empty;
@@ -233,7 +231,7 @@ public static class HtmlTemplateOptions
                             {
                                 if (row.TryGetValue(header, out var value))
                                 {
-                                    td.AppendText(value?.ToStringValue());
+                                    td.AppendText(value?.ToStringValue(context));
                                 }
                                 else
                                 {
@@ -246,7 +244,7 @@ public static class HtmlTemplateOptions
             });
         });
 
-        return new StringValue(builder.ToString(), encode: false);
+        return StringValue.Create(builder.ToString(), encode: false);
     });
 
     private static bool IsImageFile(string? fileName)

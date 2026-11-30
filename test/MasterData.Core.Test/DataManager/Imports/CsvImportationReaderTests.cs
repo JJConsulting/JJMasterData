@@ -101,7 +101,7 @@ public class CsvImportationReaderTests
             detectDelimiter);
         var records = new List<string[]>();
 
-        await foreach (var record in reader.ReadRecordsAsync())
+        await foreach (var record in reader.ReadRecordsAsync(TestContext.Current.CancellationToken))
             records.Add(record);
 
         return records;

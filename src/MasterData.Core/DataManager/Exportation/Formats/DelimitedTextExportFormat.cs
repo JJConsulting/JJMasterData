@@ -4,7 +4,6 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using CsvHelper;
-using CsvHelper.Configuration;
 using JJMasterData.Core.DataManager.Exportation.Abstractions;
 using JJMasterData.Core.DataManager.Services;
 
@@ -12,7 +11,7 @@ namespace JJMasterData.Core.DataManager.Exportation.Formats;
 
 internal abstract class DelimitedTextExportFormat<TOptions> : IExportFormat<TOptions> where TOptions : ExportFormatOptions, new()
 {
-    protected abstract string GetDelimiter(TOptions options);
+    protected abstract char GetDelimiter(TOptions options);
 
     public abstract string Id { get; }
     public abstract string DisplayName { get; }
@@ -25,19 +24,20 @@ internal abstract class DelimitedTextExportFormat<TOptions> : IExportFormat<TOpt
         CancellationToken cancellationToken)
     {
         await using var textWriter = new StreamWriter(output, new UTF8Encoding(true), leaveOpen: true);
-        await using var csv = new CsvWriter(textWriter,
-            new CsvConfiguration(CultureInfo.CurrentCulture)
+        await using var csv = CsvWriter.Create(textWriter,
+            new CsvWriterOptions
             {
-                Delimiter = GetDelimiter(options),
-                HasHeaderRecord = false,
-                InjectionOptions = InjectionOptions.Escape
-            });
+                Separator = GetDelimiter(options),
+                Quoting = CsvQuoting.WhenNeededOrWhitespace,
+                Injection = CsvInjection.Escape,
+                FormatProvider = CultureInfo.CurrentCulture
+            }, leaveOpen: true);
 
         if (options.IncludeFirstRowAsHeader)
         {
             foreach (var field in context.Columns)
                 csv.WriteField(field.LabelOrName);
-            await csv.NextRecordAsync();
+            await csv.EndRecordAsync(cancellationToken);
         }
 
         long processed = 0;
@@ -49,12 +49,12 @@ internal abstract class DelimitedTextExportFormat<TOptions> : IExportFormat<TOpt
                 var value = FieldFormattingService.FormatValue(field, rawValue);
                 csv.WriteField(value);
             }
-            await csv.NextRecordAsync();
+            await csv.EndRecordAsync(cancellationToken);
             processed++;
             context.Progress.Report(processed);
         }
 
+        await csv.FlushAsync(cancellationToken);
         context.Progress.Complete(processed);
-        await textWriter.FlushAsync(cancellationToken);
     }
 }

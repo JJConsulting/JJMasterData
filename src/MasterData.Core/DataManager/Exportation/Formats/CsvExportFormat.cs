@@ -8,11 +8,11 @@ internal sealed class CsvExportFormat : DelimitedTextExportFormat<CsvExportOptio
     public override string DisplayName => "CSV";
     public override string FileExtension => "csv";
 
-    protected override string GetDelimiter(CsvExportOptions options) => options.Delimiter switch
+    protected override char GetDelimiter(CsvExportOptions options) => options.Delimiter switch
     {
-        CsvExportDelimiter.Semicolon => ";",
-        CsvExportDelimiter.Comma => ",",
-        CsvExportDelimiter.Pipe => "|",
+        CsvExportDelimiter.Semicolon => ';',
+        CsvExportDelimiter.Comma => ',',
+        CsvExportDelimiter.Pipe => '|',
         _ => throw new InvalidDataException($"Unsupported CSV delimiter '{options.Delimiter}'.")
     };
 }

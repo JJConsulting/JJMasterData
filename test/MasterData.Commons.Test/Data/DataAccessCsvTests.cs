@@ -39,6 +39,21 @@ public class DataAccessCsvTests
     }
 
     [Fact]
+    public async Task WriteCsvAsync_ShouldEscapeFields_WhenUsingCustomDelimiterAndLineEnding()
+    {
+        using var writer = new StringWriter();
+        var command = new DataAccessCommand("SELECT @text AS name, X'0AFF' AS bytes, 'tail!' AS marker, CHAR(10) AS line_break");
+        command.AddParameter("@text", "A§§BC\"", DbType.String);
+
+        var count = await Access().WriteCsvAsync(command, writer,
+            [new CsvColumn("name"), new CsvColumn("bytes"), new CsvColumn("marker"), new CsvColumn("line_break")],
+            new CsvWriteOptions { Delimiter = "§§", NewLine = "!" }, Token);
+
+        Assert.Equal(1, count);
+        Assert.Equal("\"A§§BC\"\"\"§§0x0AFF§§\"tail!\"§§\"\n\"!", writer.ToString());
+    }
+
+    [Fact]
     public async Task MissingColumnFailsBeforeWritingHeader()
     {
         using var writer = new StringWriter();

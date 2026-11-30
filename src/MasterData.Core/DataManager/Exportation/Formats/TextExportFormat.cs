@@ -8,11 +8,11 @@ internal sealed class TextExportFormat : DelimitedTextExportFormat<TextExportOpt
     public override string DisplayName => "Text";
     public override string FileExtension => "txt";
 
-    protected override string GetDelimiter(TextExportOptions options) => options.Delimiter switch
+    protected override char GetDelimiter(TextExportOptions options) => options.Delimiter switch
     {
-        TextExportDelimiter.Tab => "\t",
-        TextExportDelimiter.Semicolon => ";",
-        TextExportDelimiter.Comma => ",",
+        TextExportDelimiter.Tab => '\t',
+        TextExportDelimiter.Semicolon => ';',
+        TextExportDelimiter.Comma => ',',
         _ => throw new InvalidDataException($"Unsupported text delimiter '{options.Delimiter}'.")
     };
 }

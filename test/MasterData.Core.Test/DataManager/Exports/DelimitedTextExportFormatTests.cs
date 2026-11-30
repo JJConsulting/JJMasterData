@@ -1,6 +1,5 @@
 using System.Globalization;
 using CsvHelper;
-using CsvHelper.Configuration;
 using JJMasterData.Commons.Data.Entity.Models;
 using JJMasterData.Core.DataDictionary.Models;
 using JJMasterData.Core.DataManager.Exportation;
@@ -46,22 +45,23 @@ public sealed class DelimitedTextExportFormatTests
 
         output.Position = 0;
         using var reader = new StreamReader(output);
-        using var csv = new CsvReader(reader, new CsvConfiguration(CultureInfo.CurrentCulture)
+        using var csv = CsvReader.Create(reader, new CsvReaderOptions
         {
-            Delimiter = delimiter,
-            HasHeaderRecord = false
+            Separator = delimiter[0],
+            HasHeader = false
         });
-        Assert.True(await csv.ReadAsync());
-        Assert.Equal("'=1+1", csv.GetField(0));
-        Assert.Equal("number", csv.GetField(1));
+        var cancellationToken = TestContext.Current.CancellationToken;
+        Assert.True(await csv.ReadAsync(cancellationToken));
+        Assert.Equal("'=1+1", csv.GetString(0));
+        Assert.Equal("number", csv.GetString(1));
         for (var index = 0; index < values.Length; index++)
         {
-            Assert.True(await csv.ReadAsync());
-            Assert.Equal(index < dangerous.Length ? "'" + values[index] : values[index] ?? "", csv.GetField(0));
-            Assert.Equal("'" + (-12.5m).ToString(CultureInfo.CurrentCulture), csv.GetField(1));
-            Assert.Equal(2, csv.Parser.Count);
+            Assert.True(await csv.ReadAsync(cancellationToken));
+            Assert.Equal(index < dangerous.Length ? "'" + values[index] : values[index] ?? "", csv.GetString(0));
+            Assert.Equal("'" + (-12.5m).ToString(CultureInfo.CurrentCulture), csv.GetString(1));
+            Assert.Equal(2, csv.FieldCount);
         }
-        Assert.False(await csv.ReadAsync());
+        Assert.False(await csv.ReadAsync(cancellationToken));
     }
 
     private static async IAsyncEnumerable<Dictionary<string, object?>> Rows(IEnumerable<string?> values)
