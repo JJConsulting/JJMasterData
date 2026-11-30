@@ -30,7 +30,7 @@ public class JJCodeEditor(IHttpContextAccessor formValues) : ControlBase(formVal
             .AppendText($"@media (max-width: 480px) {{ #{editorId} {{ height: {(Height * 0.4).ToString(CultureInfo.InvariantCulture)}px; }} }}");
 
         var wrapper = new HtmlBuilder(HtmlTag.Div)
-            .WithCssClass("w-100 h-100")
+            .WithCssClass("w-100")
             .WithCssClass("jj-code-editor")
             .WithAttribute("data-editor-id",editorId)
             .WithAttribute("data-editor-name",Name)

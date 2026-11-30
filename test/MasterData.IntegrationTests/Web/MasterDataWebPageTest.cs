@@ -6,17 +6,18 @@ public abstract class MasterDataWebPageTest(IntegrationTestFixture fixture) : Pl
 {
     private IBrowserContext? Context { get; set; }
 
+    protected IntegrationTestFixture Fixture { get; } = fixture;
     protected IPage Page { get; private set; } = null!;
 
     public override async ValueTask InitializeAsync()
     {
         await base.InitializeAsync();
 
-        var browser = await fixture.GetBrowserAsync();
+        var browser = await Fixture.GetBrowserAsync();
 
         Context = await browser.NewContextAsync(new BrowserNewContextOptions
         {
-            BaseURL = fixture.WebRootUri.ToString()
+            BaseURL = Fixture.WebRootUri.ToString()
         });
 
         Page = await Context.NewPageAsync();
