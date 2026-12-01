@@ -15,10 +15,10 @@ public static class ClaimsPrincipalExtensions
                 break;
             }
         }
-        
-        if(string.IsNullOrEmpty(userId))
-            return claimsPrincipal.Identity?.Name;
 
+        if(string.IsNullOrEmpty(userId))
+            return claimsPrincipal.FindFirstValue(ClaimTypes.NameIdentifier);
+        
         return userId;
     }
 }
