@@ -1767,7 +1767,7 @@ public class JJFormView : AsyncComponent
                 ShowAsButton = true
             };
 
-            btnGroup.CssClass += "float-end";
+            btnGroup.CssClass = BootstrapHelper.PullRight;
             toolbar.Items.Add(btnGroup.GetHtmlBuilder());
         }
 

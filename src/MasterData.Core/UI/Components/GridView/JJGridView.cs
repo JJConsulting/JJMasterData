@@ -207,6 +207,12 @@ public class JJGridView : AsyncComponent
     private bool IsUserSetDataSource { get; set; }
     
     public bool ShowTitle { get; set; }
+
+    /// <summary>
+    /// Renders the filter and toolbar in a card header and the table in the card body.
+    /// Default value = true.
+    /// </summary>
+    public bool ShowAsCard { get; set; } = true;
     
     public List<TitleAction>? TitleActions { get; set; }
     
@@ -730,32 +736,53 @@ public class JJGridView : AsyncComponent
         
         if (ShowTitle)
             div.AppendComponent(GetTitle());
-            
+
+        if (!ShowAsCard)
+        {
+            await AppendGridContentAsync(div, div, div);
+            return div;
+        }
+
+        var header = new HtmlBuilder(HtmlTag.Div).WithCssClass("card-header");
+        var body = new HtmlBuilder(HtmlTag.Div).WithCssClass("card-body");
+
+        await AppendGridContentAsync(header, body, body);
+
+        div.Append(HtmlTag.Div, card =>
+        {
+            card.WithCssClass("card");
+            card.AppendIf(FilterAction.IsVisible || ShowToolbar, () => header);
+            card.Append(body);
+        });
+
+        return div;
+    }
+
+    private async Task AppendGridContentAsync(HtmlBuilder header, HtmlBuilder beforeTable, HtmlBuilder body)
+    {
         if (FilterAction.IsVisible)
-            div.Append(await Filter.GetFilterHtml());
+            header.Append(await Filter.GetFilterHtml());
 
         if (OnBeforeTableRenderAsync is not null)
         {
             await OnBeforeTableRenderAsync(this, new()
             {
-                HtmlBuilder = div
+                HtmlBuilder = beforeTable
             });
         }
 
         if (ShowToolbar)
-            div.Append(await GetToolbarHtmlAsync());
+            header.Append((await GetToolbarHtmlAsync()).WithCssClassIf(!ShowAsCard, "mb-3"));
 
-        div.Append(await GetTableHtmlBuilder());
+        body.Append(await GetTableHtmlBuilder());
             
         if (OnAfterTableRenderAsync is not null)
         {
             await OnAfterTableRenderAsync(this, new()
             {
-                HtmlBuilder = div
+                HtmlBuilder = body
             });
         }
-
-        return div;
     }
 
     public ValueTask<Dictionary<string, object?>> GetCurrentFilterAsync()
@@ -800,11 +827,10 @@ public class JJGridView : AsyncComponent
             if (PaginationType == GridPaginationType.Scroll)
             {
                 var wrapper = new HtmlBuilder(HtmlTag.Div)
-                    .WithCssClass("d-flex align-items-center justify-content-between mt-3")
-                    .Append(HtmlTag.Div)
+                    .WithCssClass("d-flex align-items-center justify-content-end")
                     .Append(HtmlTag.P, p =>
                     {
-                        p.WithCssClass("small text-muted m-0")
+                        p.WithCssClass("fs-9 text-muted m-0")
                             .Append(HtmlTag.Strong, strong =>
                             {
                                 strong.WithId($"{Name}-total-of-records");
@@ -971,23 +997,31 @@ public class JJGridView : AsyncComponent
 
     private HtmlBuilder GetNoRecordsAlert(Dictionary<string, object?> filters)
     {
-        var alert = new JJAlert
-        {
-            ShowCloseButton = true,
-            Color = BootstrapColor.Default,
-            Title = StringLocalizer[EmptyDataText!],
-            Icon = FontAwesomeIcon.InfoCircle
-        };
-
         var hasFilter = Filter.HasFilter(filters);
 
-        if (!hasFilter)
-            return alert.GetHtmlBuilder();
-
-        alert.Messages.Add(StringLocalizer["There are filters applied for this query."]);
-        alert.Icon = FontAwesomeIcon.Filter;
-
-        return alert.GetHtmlBuilder();
+        return new HtmlBuilder(HtmlTag.Div)
+            .WithCssClass("text-center text-body-secondary py-5 px-3")
+            .Append(HtmlTag.Div, circle =>
+            {
+                circle.WithCssClass("rounded-circle bg-body d-flex align-items-center justify-content-center mb-3 mx-auto");
+                circle.WithStyle("width:72px;height:72px;");
+                circle.Append(HtmlTag.I, icon =>
+                {
+                    icon.WithCssClass(hasFilter ? "fa-solid fa-filter-circle-xmark" : "fa-solid fa-table-list");
+                    icon.WithCssClass("fs-3 text-primary");
+                    icon.WithAttribute("aria-hidden", "true");
+                });
+            })
+            .Append(HtmlTag.H5, h5 =>
+            {
+                h5.WithCssClass("mb-2 text-body");
+                h5.AppendText(StringLocalizer[EmptyDataText!]);
+            })
+            .AppendIf(hasFilter, HtmlTag.P, p =>
+            {
+                p.WithCssClass("fs-9 mb-0");
+                p.AppendText(StringLocalizer["There are filters applied for this query."]);
+            });
     }
 
     private async ValueTask<Dictionary<string, object?>> GetDefaultValuesAsync() => _defaultValues ??=

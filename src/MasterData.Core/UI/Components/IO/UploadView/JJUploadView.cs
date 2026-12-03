@@ -640,6 +640,7 @@ public class JJUploadView : AsyncComponent
         var gridView = ComponentFactory.GridView.Create(formElement);
         gridView.ShowTitle = false;
         gridView.ShowToolbar = false;
+        gridView.ShowAsCard = false;
         gridView.EnableFilter = false;
         gridView.EnableSorting = false;
         gridView.ShowPaging = false;

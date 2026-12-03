@@ -217,8 +217,9 @@ internal sealed class GridFilter(JJGridView gridView)
         {
             Enabled = gridView.EnableFilter,
             Text = _stringLocalizer["Filter"],
-            IconClass = "fa fa-search text-primary",
+            IconClass = "fa fa-search",
             ShowAsButton = true,
+            Color = BootstrapColor.Primary,
             Type = LinkButtonType.Submit,
             OnClientClick = $"{gridView.Scripts.GetFilterScript()};"
         };
@@ -238,7 +239,7 @@ internal sealed class GridFilter(JJGridView gridView)
             var hasFilter = HasFilter(values);
             var filterIcon = new JJIcon(FontAwesomeIcon.Filter)
             {
-                CssClass = "text-info",
+                CssClass = "text-primary",
                 Name = gridView.Name + "-filter-icon",
                 Attributes =
                 {
@@ -322,31 +323,22 @@ internal sealed class GridFilter(JJGridView gridView)
             Text = _currentContext.HttpContext!.Request.GetFormValue(searchId)
         };
 
-        var html = new HtmlBuilder();
         if (isToolBar)
         {
-            html.Append(HtmlTag.Div, div =>
-            {
-                div.WithCssClass(BootstrapHelper.PullRight);
-                div.Append(textBox.GetHtmlBuilder());
-            });
-        }
-        else
-        {
-            html.Append(HtmlTag.Div, div =>
-            {
-                div.WithCssClass(BootstrapHelper.FormGroup);
-                div.WithCssClass("has-feedback jjsearch");
-                div.Append(HtmlTag.Label, label =>
-                {
-                    label.WithCssClass(BootstrapHelper.Label);
-                    label.AppendText(_stringLocalizer["Filter by any field visible in the list"]);
-                });
-                div.Append(textBox.GetHtmlBuilder());
-            });
+            return new HtmlBuilder(HtmlTag.Div)
+                .WithCssClass(BootstrapHelper.PullRight)
+                .Append(textBox.GetHtmlBuilder());
         }
 
-        return html;
+        return new HtmlBuilder(HtmlTag.Div)
+            .WithCssClass(BootstrapHelper.FormGroup)
+            .WithCssClass("has-feedback jjsearch")
+            .Append(HtmlTag.Label, label =>
+            {
+                label.WithCssClass(BootstrapHelper.Label);
+                label.AppendText(_stringLocalizer["Filter by any field visible in the list"]);
+            })
+            .Append(textBox.GetHtmlBuilder());
     }
 
     private static object ParseFilterValue(FormElementField field, string value)

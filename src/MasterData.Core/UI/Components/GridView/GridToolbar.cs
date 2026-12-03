@@ -21,7 +21,7 @@ internal sealed class GridToolbar(JJGridView gridView)
 
         AddActionsToToolbar(toolbar, formStateData);
             
-        return toolbar.GetHtmlBuilder().WithCssClass("mb-1");
+        return toolbar.GetHtmlBuilder();
     }
 
     private void AddActionsToToolbar(JJToolbar toolbar, FormStateData formStateData)

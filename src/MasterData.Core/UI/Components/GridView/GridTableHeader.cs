@@ -144,7 +144,7 @@ internal sealed class GridTableHeader(
             if (IsAppliedFilter(field))
             {
                 hasIcon = true;
-                th.AppendComponent(new JJIcon("fa fa-filter text-info")
+                th.AppendComponent(new JJIcon("fa-solid fa-filter text-primary ms-1")
                 {
                     Tooltip = _stringLocalizer["Applied Filter"]
                 });
@@ -171,12 +171,12 @@ internal sealed class GridTableHeader(
         return hasFieldOrFromKey;
     }
 
-    private JJIcon GetAscendingIcon() => new("fa fa-sort-amount-asc text-info")
+    private JJIcon GetAscendingIcon() => new("fa-solid fa-sort-asc ms-1")
     {
         Tooltip = _stringLocalizer["Ascending order"]
     };
 
-    private JJIcon GetDescendingIcon() => new("fa fa-sort-amount-desc text-info")
+    private JJIcon GetDescendingIcon() => new("fa-solid fa-sort-desc ms-1")
     {
         Tooltip = _stringLocalizer["Descending order"]
     };

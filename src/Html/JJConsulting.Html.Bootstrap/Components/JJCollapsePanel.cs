@@ -153,19 +153,11 @@ public class JJCollapsePanel : HtmlComponent
     private HtmlBuilder GetButtons()
     {
         var html = new HtmlBuilder(HtmlTag.Div)
-            .WithCssClass("row")
-            .Append(HtmlTag.Div, div =>
-            {
-                div.WithCssClass("col-md-12");
-                div.WithCssClassIf(ButtonPosition == Position.Left, BootstrapHelper.TextLeft);
-                div.WithCssClassIf(ButtonPosition == Position.Right, BootstrapHelper.TextRight);
+            .WithCssClass("d-flex flex-wrap gap-2")
+            .WithCssClass(ButtonPosition == Position.Left ? "justify-content-start" : "justify-content-end");
 
-                foreach (var btn in Buttons)
-                {
-                    div.AppendText("\u00A0");
-                    div.Append(btn.GetHtmlBuilder().WithCssClass("ms-1"));
-                }
-            });
+        foreach (var btn in Buttons)
+            html.AppendComponent(btn);
 
         return html;
     }

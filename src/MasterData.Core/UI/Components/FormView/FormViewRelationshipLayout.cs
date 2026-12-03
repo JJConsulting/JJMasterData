@@ -213,6 +213,7 @@ internal sealed class FormViewRelationshipLayout(
         childFormView.RelationshipType = RelationshipType.OneToMany;
         
         childFormView.ShowTitle = false;
+        childFormView.GridView.ShowAsCard = relationship.Panel.Layout is not (PanelLayout.Card or PanelLayout.Collapse);
         childFormView.UserValues = new Dictionary<string, object?>(parentFormView.UserValues);
         
         if(childFormView.CurrentAction is null)
