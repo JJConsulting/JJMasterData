@@ -1540,7 +1540,13 @@ public class JJFormView : AsyncComponent
 
             html.PrependComponent(await GetFormToolbarAsync(topActions));
 
-            html.Append(htmlResult.HtmlBuilder);
+            if (IsChildFormView)
+                html.Append(htmlResult.HtmlBuilder);
+            else
+                html.AppendComponent(new JJCard
+                {
+                    Content = htmlResult.HtmlBuilder
+                });
             var toolbarActions = FormElement.Options.FormToolbarActions;
 
             var bottomActions =
@@ -1669,6 +1675,9 @@ public class JJFormView : AsyncComponent
             DataPanel.PageState = relationship.EditModeOpenByDefault ? PageState : PageState.View;
         else if (ComponentContext is ComponentContext.RenderComponent)
             DataPanel.PageState = relationship.EditModeOpenByDefault ? DataPanel.PageState : PageState.View;
+
+        // The relationship layout is already rendered inside a card.
+        DataPanel.RenderPanelGroup = false;
         
         var parentPanelHtml = await DataPanel.GetHtmlBuilderAsync();
 
