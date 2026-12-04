@@ -40,7 +40,7 @@ internal sealed class ExportJobHandler(
         masterDataUser.Id = request.UserId;
         var formElement = request.FormElement;
         var format = formats.GetRequired(request.FormatId);
-        var columns = GetColumns(request.FormElement, request.ExportAllFields);
+        var columns = GetColumns(request.FormElement, request.ExportAllFields, request.UserValues);
         List<Dictionary<string, object?>> firstPage;
         long totalRecords;
         EntityParameters? parameters = null;
@@ -61,7 +61,8 @@ internal sealed class ExportJobHandler(
 
             parameters = new EntityParameters
             {
-                Filters = new Dictionary<string, object?>(request.Filters),
+                // Grid filters are case-insensitive; keep that behavior so providers find every filter.
+                Filters = new Dictionary<string, object?>(request.Filters, StringComparer.InvariantCultureIgnoreCase),
                 RecordsPerPage = recordsPerPage,
                 OrderBy = orderBy,
                 CurrentPage = 1
@@ -97,7 +98,7 @@ internal sealed class ExportJobHandler(
             }
                 
 
-            var fileName = GetFileName(formElement, format.FileExtension);
+            var fileName = GetFileName(formElement, format.FileExtension, request.UserValues);
             var folder = DataExportationHelper.GetExportationFolderPath(
                 formElement, options.Value.ExportationFolderPath, request.UserId);
             var storagePath = FileStoragePath.Combine(folder, fileName);
@@ -113,9 +114,12 @@ internal sealed class ExportJobHandler(
         }
     }
 
-    private List<FormElementField> GetColumns(FormElement formElement, bool exportAllFields)
+    private List<FormElementField> GetColumns(
+        FormElement formElement,
+        bool exportAllFields,
+        Dictionary<string, object?> userValues)
     {
-        var formState = new FormStateData(new Dictionary<string, object?>(), PageState.List);
+        var formState = new FormStateData(new Dictionary<string, object?>(), userValues, PageState.List);
         return formElement.Fields
             .Where(field => field.Export && (exportAllFields || expressionsService.GetBoolValue(field.VisibleExpression, formState)))
             .Select(field =>
@@ -164,12 +168,12 @@ internal sealed class ExportJobHandler(
         }
     }
 
-    private string GetFileName(FormElement formElement, string extension)
+    private string GetFileName(FormElement formElement, string extension, Dictionary<string, object?> userValues)
     {
         var configuredName = formElement.Options.GridToolbarActions.ExportAction.FileName;
         var name = !string.IsNullOrWhiteSpace(configuredName) ? configuredName :
             !string.IsNullOrWhiteSpace(formElement.Title) ?
-                expressionsService.GetExpressionValue(formElement.Title, new FormStateData(PageState.List))?.ToString() :
+                expressionsService.GetExpressionValue(formElement.Title, new FormStateData(new Dictionary<string, object?>(), userValues, PageState.List))?.ToString() :
                 formElement.Name;
         name = StringManager.GetStringWithoutAccents(name ?? "file");
         foreach (var invalid in Path.GetInvalidFileNameChars().Concat([' ', '+', '=', '&', '%', '$', '#', '@']))
