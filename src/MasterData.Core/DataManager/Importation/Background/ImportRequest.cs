@@ -17,7 +17,8 @@ public sealed class ImportRequest : BackgroundJobRequest
     internal AsyncEventHandler<FormAfterActionEventArgs>? OnAfterInsertAsync { get; init; }
     internal AsyncEventHandler<FormAfterActionEventArgs>? OnAfterUpdateAsync { get; init; }
     internal AsyncEventHandler<FormBeforeActionEventArgs>? OnBeforeImportAsync { get; init; }
-    internal AsyncEventHandler<FormAfterActionEventArgs>? OnAfterProcessAsync { get; init; }
+    
+    internal AsyncEventHandler<FormAfterImportEventArgs>? OnAfterProcessAsync { get; init; }
     
     public override required string UserId { get; init; }
     public required string FilePath { get; init; }

@@ -117,19 +117,28 @@ internal sealed class ImportJobHandler(
             }
 
             await ExecuteCommandAsync(request.CommandAfterProcess, formElement, formState);
+            
+            var finalResult = result.ToResult(errors);
+            
             if (request.OnAfterProcessAsync is { } afterProcess)
             {
                 foreach (var @delegate in afterProcess.GetInvocationList())
                 {
-                    var callback = (AsyncEventHandler<FormAfterActionEventArgs>)@delegate;
-                    await callback(this, new FormAfterActionEventArgs());
+                    var callback = (AsyncEventHandler<FormAfterImportEventArgs>)@delegate;
+
+                    var args = new FormAfterImportEventArgs
+                    {
+                        JobResult = finalResult
+                    };
+                    
+                    await callback(this, args);
                 }
             }
-
-            var finalResult = result.ToResult(errors);
+            
             progress.Report(new BackgroundJobProgress(100,
-                result.Errors > 0 ? localizer["File imported with errors!"] : localizer["File imported successfully!"],
+                finalResult.Errors > 0 ? localizer["File imported with errors!"] : localizer["File imported successfully!"],
                 finalResult));
+            
             return finalResult;
         }
         finally

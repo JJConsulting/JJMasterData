@@ -4,11 +4,11 @@ namespace JJMasterData.Core.DataManager.Importation.Background;
 
 public sealed class ImportJobResult
 {
-    public required long TotalProcessed { get; init; }
-    public required int Inserted { get; init; }
-    public required int Updated { get; init; }
-    public required int Deleted { get; init; }
-    public required int Ignored { get; init; }
-    public required int Errors { get; init; }
-    public required List<string> ErrorMessages { get; init; }
+    public required long TotalProcessed { get; set; }
+    public required int Inserted { get; set; }
+    public required int Updated { get; set; }
+    public required int Deleted { get; set; }
+    public required int Ignored { get; set; }
+    public required int Errors { get; set; }
+    public required List<string> ErrorMessages { get; set; }
 }

@@ -46,7 +46,7 @@ public class JJDataImportation : ProcessComponent
     internal event AsyncEventHandler<FormAfterActionEventArgs> OnAfterInsertAsync;
     internal event AsyncEventHandler<FormAfterActionEventArgs> OnAfterUpdateAsync;
     public event AsyncEventHandler<FormBeforeActionEventArgs> OnBeforeImportAsync;
-    public event AsyncEventHandler<FormAfterActionEventArgs> OnAfterProcessAsync;
+    public event AsyncEventHandler<FormAfterImportEventArgs> OnAfterProcessAsync;
 
     #endregion
 
