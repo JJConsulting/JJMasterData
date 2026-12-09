@@ -156,6 +156,35 @@
         })
     }
     
+    static async copyErrors(button: HTMLElement) {
+        const section = button.closest(".jj-import-details__errors");
+        if (!section)
+            return;
+
+        const text = Array.from(section.querySelectorAll(".jj-import-details__error-list li"))
+            .map(item => item.textContent ?? "")
+            .join("\n");
+
+        try {
+            await navigator.clipboard.writeText(text);
+        } catch {
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.position = "fixed";
+            textArea.style.opacity = "0";
+            document.body.appendChild(textArea);
+            textArea.select();
+            document.execCommand("copy");
+            textArea.remove();
+        }
+
+        const icon = button.querySelector(".fa-copy");
+        if (icon) {
+            icon.classList.replace("fa-copy", "fa-check");
+            setTimeout(() => icon.classList.replace("fa-check", "fa-copy"), 1500);
+        }
+    }
+
     static back(componentName: string, routeContext: string){
         const urlBuilder = new UrlBuilder();
         urlBuilder.addQueryParameter("routeContext", routeContext);

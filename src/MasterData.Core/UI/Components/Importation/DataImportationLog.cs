@@ -101,7 +101,14 @@ internal sealed class DataImportationLog
                         .Append(HtmlTag.Strong, title => title
                             .AppendText(_stringLocalizer["Errors:"])
                             .AppendText(" ")
-                            .AppendText(errors.Count.ToString("N0"))));
+                            .AppendText(errors.Count.ToString("N0")))
+                        .Append(HtmlTag.Button, button => button
+                            .WithAttribute("type", "button")
+                            .WithCssClass("btn btn-sm btn-outline-secondary ms-auto jj-import-details__copy-errors")
+                            .WithAttribute("onclick", "DataImportationHelper.copyErrors(this)")
+                            .AppendComponent(new JJIcon(FontAwesomeIcon.Copy))
+                            .AppendText(" ")
+                            .AppendText(_stringLocalizer["Copy"])));
 
                 errorSection.Append(HtmlTag.Ul, list =>
                 {
