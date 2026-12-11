@@ -1187,21 +1187,9 @@ public class JJGridView : AsyncComponent
                 {
                     try
                     {
-                        List<Dictionary<string, object?>>? rows = null;
-                        if (IsUserSetDataSource)
-                        {
-                            var result = await GetDataSourceAsync(new EntityParameters
-                            {
-                                Filters = await GetCurrentFilterAsync(),
-                                OrderBy = CurrentOrder,
-                                RecordsPerPage = int.MaxValue,
-                                CurrentPage = 1
-                            });
-                            rows = result.Data
-                                .Select(row => new Dictionary<string, object?>(row, StringComparer.OrdinalIgnoreCase))
-                                .ToList();
-                        }
-                        var jobId = await ExportFileInBackground(rows);
+                        // Null without a custom data source: the export job reads the entity repository page by page.
+                        var customRows = await GetCustomExportRowsAsync();
+                        var jobId = await ExportFileInBackground(customRows);
                         var html = new DataExportationLog(DataExportation).GetLoadingHtml();
                         html.AppendHiddenInput($"{Name}-export-job-id", jobId.ToString());
                         return new ContentComponentResult(html);
@@ -1236,6 +1224,29 @@ public class JJGridView : AsyncComponent
         List<Dictionary<string, object?>>? rows = null)
     {
         return await DataExportation.ExportFileInBackground(await GetCurrentFilterAsync(), CurrentOrder, rows);
+    }
+
+    /// <summary>
+    /// Returns every row of the custom data source for exportation,
+    /// or null when the grid has no custom data source.
+    /// </summary>
+    /// <remarks>
+    /// A custom data source is a <see cref="DataSource"/> assigned by the user
+    /// or the data supplied by <see cref="OnDataLoadAsync"/> through <see cref="GridDataLoadEventArgs.DataSource"/>.
+    /// </remarks>
+    private async Task<List<Dictionary<string, object?>>?> GetCustomExportRowsAsync()
+    {
+        var result = await GetCustomDataSourceAsync(new EntityParameters
+        {
+            Filters = await GetCurrentFilterAsync(),
+            OrderBy = CurrentOrder,
+            RecordsPerPage = int.MaxValue,
+            CurrentPage = 1
+        });
+
+        return result?.Data
+            .Select(row => new Dictionary<string, object?>(row, StringComparer.OrdinalIgnoreCase))
+            .ToList();
     }
 
     private bool TryGetJobId(out Guid jobId)
@@ -1292,35 +1303,9 @@ public class JJGridView : AsyncComponent
     {
         try
         {
-            if (IsUserSetDataSource && DataSource != null)
-            {
-
-                using var dataView = new DataView(EnumerableHelper.ConvertToDataTable( new List<Dictionary<string,object?>>(DataSource)));
-                dataView.Sort = parameters.OrderBy.ToQueryParameter();
-                var dataTable = dataView.ToTable();
-            
-                return DictionaryListResult.FromDataTable(dataTable);
-            }
-
-            if (OnDataLoadAsync != null)
-            {
-                var args = new GridDataLoadEventArgs
-                {
-                    Filters = parameters.Filters,
-                    OrderBy = parameters.OrderBy,
-                    RecordsPerPage = parameters.RecordsPerPage,
-                    CurrentPage = parameters.CurrentPage,
-                };
-            
-                await OnDataLoadAsync.Invoke(this, args);
-            
-                if (args.DataSource is not null)
-                {
-                    TotalOfRecords = args.TotalOfRecords;
-            
-                    return new DictionaryListResult(args.DataSource, args.TotalOfRecords);
-                }
-            }
+            var customDataSource = await GetCustomDataSourceAsync(parameters);
+            if (customDataSource is not null)
+                return customDataSource;
 
             return await EntityRepository.GetDictionaryListResultAsync(FormElement, parameters);
         }
@@ -1329,6 +1314,40 @@ public class JJGridView : AsyncComponent
             Logger.LogGridViewDataSourceException(ex, FormElement.Name);
             throw;
         }
+    }
+
+    /// <summary>
+    /// Returns the data of a <see cref="DataSource"/> assigned by the user or supplied by <see cref="OnDataLoadAsync"/>.
+    /// Returns null when neither supplies data, which is the default for grids backed by the entity repository.
+    /// </summary>
+    private async Task<DictionaryListResult?> GetCustomDataSourceAsync(EntityParameters parameters)
+    {
+        if (IsUserSetDataSource && DataSource != null)
+        {
+            var sortedRows = parameters.OrderBy.Sort(DataSource);
+
+            return new DictionaryListResult(sortedRows, sortedRows.Count);
+        }
+
+        if (OnDataLoadAsync == null)
+            return null;
+
+        var args = new GridDataLoadEventArgs
+        {
+            Filters = parameters.Filters,
+            OrderBy = parameters.OrderBy,
+            RecordsPerPage = parameters.RecordsPerPage,
+            CurrentPage = parameters.CurrentPage,
+        };
+
+        await OnDataLoadAsync.Invoke(this, args);
+
+        if (args.DataSource is null)
+            return null;
+
+        TotalOfRecords = args.TotalOfRecords;
+
+        return new DictionaryListResult(args.DataSource, args.TotalOfRecords);
     }
 
     /// <remarks>

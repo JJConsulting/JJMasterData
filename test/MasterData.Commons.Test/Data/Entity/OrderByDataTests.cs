@@ -72,4 +72,53 @@ public class OrderByDataTest
 
         Assert.False(result);
     }
+
+    [Fact]
+    public void Sort_ShouldKeepRowValues_WhenSortingDictionaries()
+    {
+        var orderByData = OrderByData.FromString("Name DESC");
+        var rows = new List<Dictionary<string, object?>>
+        {
+            new() { ["Id"] = 1, ["Name"] = "Alice" },
+            new() { ["Id"] = 2, ["Name"] = "Bob" }
+        };
+
+        var result = orderByData.Sort(rows);
+
+        Assert.Equal(2, result.Count);
+        Assert.Equal(2, result[0]["Id"]);
+        Assert.Equal("Bob", result[0]["Name"]);
+        Assert.Equal(1, result[1]["Id"]);
+        Assert.Equal(["Id", "Name"], result[0].Keys);
+    }
+
+    [Fact]
+    public void Sort_ShouldApplyEveryField_WhenOrderHasMultipleFields()
+    {
+        var orderByData = OrderByData.FromString("category ASC,Price DESC");
+        var rows = new List<Dictionary<string, object?>>
+        {
+            new() { ["Id"] = 1, ["Category"] = "B", ["Price"] = 10m },
+            new() { ["Id"] = 2, ["Category"] = "A", ["Price"] = 5m },
+            new() { ["Id"] = 3, ["Category"] = "A", ["Price"] = 20m },
+            new() { ["Id"] = 4, ["Category"] = null, ["Price"] = 1m }
+        };
+
+        var result = orderByData.Sort(rows);
+
+        Assert.Equal([4, 3, 2, 1], result.Select(row => row["Id"]));
+    }
+
+    [Fact]
+    public void Sort_ShouldKeepOriginalOrder_WhenOrderIsEmptyOrFieldIsMissing()
+    {
+        var rows = new List<Dictionary<string, object?>>
+        {
+            new() { ["Id"] = 2 },
+            new() { ["Id"] = 1 }
+        };
+
+        Assert.Equal([2, 1], new OrderByData().Sort(rows).Select(row => row["Id"]));
+        Assert.Equal([2, 1], OrderByData.FromString("Missing ASC").Sort(rows).Select(row => row["Id"]));
+    }
 }

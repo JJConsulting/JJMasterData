@@ -96,6 +96,10 @@ public sealed class ProductGridEvents(IProductReader products) : IGridEventHandl
 
 For a database-backed source, prefer applying `Where`, `OrderBy`, `Skip` and `Take` to the database query and run a separate `CountAsync` for `TotalOfRecords`. `CurrentPage` starts at 1; the offset is `(CurrentPage - 1) * RecordsPerPage`. Use stable ordering with a unique tie-breaker so records do not drift between pages. The example fixes ordering by `Id`; a production reader should also translate `args.OrderBy` into allowed sort expressions.
 
+### Exporting custom data
+
+Export uses the same custom data as the grid. When the grid has a `DataSource` assigned directly, or `OnDataLoadAsync` sets `args.DataSource`, the export file contains those rows instead of records read from the entity repository. For export, `OnDataLoadAsync` is called once with `CurrentPage = 1` and `RecordsPerPage = int.MaxValue`, so the handler must return every matching row in that call. A `DataSource` assigned directly is exported in full, sorted by the current order. The export button sends its own request to the page, so assign the `DataSource` before `GetResultAsync` on every request, not only on the first load; otherwise the export reads the entity repository. When neither supplies data, export reads the entity repository page by page.
+
 ## Example: status badge in a cell
 
 `OnRenderCell` runs for each rendered cell. Check the field name before changing the result and use the row dictionary for the value:
@@ -184,7 +188,7 @@ Keep row and cell hooks deterministic and cheap. Resolve related data in `OnData
 
 The default handler lifetime is transient. `AddGridEventHandler<T>` also accepts scoped or singleton lifetimes. If a class implements both `IGridEventHandler` and `IFormEventHandler`, register both interfaces explicitly.
 
-Grid hooks customize the UI. Use [form events](form-events.md) for validation that must run during persistence and import. Export has its own repository-based pipeline; do not assume a grid rendering customization changes exported values.
+Grid hooks customize the UI. Use [form events](form-events.md) for validation that must run during persistence and import. Export uses custom data supplied by `OnDataLoadAsync` (see [Exporting custom data](#exporting-custom-data)), but rendering hooks such as `OnRenderCell` do not change exported values.
 
 ## Selection and editable values
 
